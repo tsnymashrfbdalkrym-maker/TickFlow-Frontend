@@ -1,4 +1,9 @@
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
+import Icon from "./Icon";
+
+// The layout provides the role label ("Employee", "TechSupport", ...) so page
+// headers can show "TickFlow / <role>" without every view passing it down.
+export const WorkspaceContext = createContext("Employee");
 
 export const CARD =
   "rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]";
@@ -22,25 +27,68 @@ const BADGE =
   "inline-block rounded-[var(--radius-badge)] px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap";
 
 export function StatusBadge({ status }) {
-  return <span className={`${BADGE} ${STATUS_STYLES[status]}`}>{status}</span>;
+  const style = STATUS_STYLES[status] ?? STATUS_STYLES.Closed;
+  return <span className={`${BADGE} ${style}`}>{status}</span>;
 }
 
 export function PriorityBadge({ priority }) {
-  return <span className={`${BADGE} ${PRIORITY_STYLES[priority]}`}>{priority}</span>;
+  if (!priority) return null;
+  const style = PRIORITY_STYLES[priority] ?? PRIORITY_STYLES.Normal;
+  return <span className={`${BADGE} ${style}`}>{priority}</span>;
 }
 
-export function Avatar({ initial, className = "" }) {
+export function AtRiskBadge() {
+  return <span className={`${BADGE} ${STATUS_STYLES.Open}`}>At risk</span>;
+}
+
+const AVATAR_SIZES = {
+  sm: "h-8 w-8 text-xs",
+  lg: "h-16 w-16 text-xl",
+};
+
+// Shows the uploaded photo when there is one, otherwise the user's initial.
+export function Avatar({ initial, src, size = "sm", className = "" }) {
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        className={`${AVATAR_SIZES[size]} shrink-0 rounded-full object-cover ${className}`}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand-ink ${className}`}
+      className={`${AVATAR_SIZES[size]} flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-bold text-brand-ink ${className}`}
     >
       {initial}
     </span>
   );
 }
 
+export function StatCard({ label, value, hint, icon }) {
+  return (
+    <div className={`${CARD} flex items-start justify-between gap-3 p-4`}>
+      <div>
+        <p className="text-xs font-semibold text-muted">{label}</p>
+        <p className="my-1 text-[length:var(--text-stat)] leading-none font-bold">{value}</p>
+        {hint && (
+          <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{hint}</p>
+        )}
+      </div>
+      <span
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-stat-icon)] bg-brand-dark text-white"
+      >
+        <Icon name={icon} className="h-[18px] w-[18px]" />
+      </span>
+    </div>
+  );
+}
+
 export function PageHeader({ title, subtitle, action }) {
+  const roleLabel = useContext(WorkspaceContext);
   const headingRef = useRef(null);
 
   // Move focus to the page title on navigation so screen readers announce it.
@@ -51,7 +99,7 @@ export function PageHeader({ title, subtitle, action }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p className="eyebrow mb-1.5">TickFlow / Employee</p>
+        <p className="eyebrow mb-1.5">TickFlow / {roleLabel}</p>
         <h1
           ref={headingRef}
           tabIndex={-1}

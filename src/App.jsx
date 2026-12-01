@@ -2,9 +2,16 @@ import { useLayoutEffect, useState } from "react";
 import LandingPage from "./Components/LandingPage";
 import SignIn from "./Components/SignIn";
 import EmployeeWorkspace from "./Components/EmployeeWorkspace";
+import TechWorkspace from "./Components/TechWorkspace";
 
 const THEME_KEY = "tickflow-theme";
 const SESSION_KEY = "tickflow-user";
+
+// One entry per role. Add the Manager and SysAdmin workspaces here when they exist.
+const WORKSPACES = {
+  Employee: EmployeeWorkspace,
+  TechSupport: TechWorkspace,
+};
 
 function getInitialTheme() {
   try {
@@ -26,7 +33,7 @@ function readSession() {
   }
 }
 
-// Only the Employee workspace exists so far. Other roles land here for now.
+// Roles without a workspace yet land here.
 function ComingSoon({ user, theme, onToggleTheme, onSignOut }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-page p-6 text-ink">
@@ -37,7 +44,8 @@ function ComingSoon({ user, theme, onToggleTheme, onSignOut }) {
         </h1>
         <p className="mb-6 text-sm leading-relaxed text-muted">
           The {user.role} workspace (“{user.home}”) hasn’t been built yet. Sign
-          in with employee@tickflow.demo to see the Employee views.
+          in with employee@tickflow.demo or support@tickflow.demo to see the
+          workspaces that exist so far.
         </p>
         <div className="flex gap-2">
           <button type="button" onClick={onSignOut} className="btn btn-primary">
@@ -96,7 +104,7 @@ function App() {
   };
 
   if (user) {
-    const Workspace = user.role === "Employee" ? EmployeeWorkspace : ComingSoon;
+    const Workspace = WORKSPACES[user.role] ?? ComingSoon;
     return (
       <Workspace
         user={user}
@@ -124,4 +132,3 @@ function App() {
 }
 
 export default App;
-

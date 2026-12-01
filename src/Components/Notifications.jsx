@@ -1,6 +1,40 @@
 import { CARD, PageHeader } from "./WorkspaceUI";
 
-export default function Notifications({ items, onMarkRead }) {
+// split() with a capture group keeps the matches, so odd indexes are ticket numbers.
+const TICKET_REF = /(TCK-\d{6})/;
+
+function WithTicketLinks({ text, canOpen, onOpen }) {
+  return (
+    <>
+      {text.split(TICKET_REF).map((part, i) =>
+        i % 2 === 1 && canOpen(part) ? (
+          <button
+            key={i}
+            type="button"
+            onClick={() => onOpen(part)}
+            className="link font-semibold"
+          >
+            {part}
+          </button>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
+
+// Pass onOpenTicket to make ticket numbers clickable. linkableIds limits the
+// links to tickets that actually exist in the workspace.
+export default function Notifications({ items, onMarkRead, onOpenTicket, linkableIds }) {
+  const canOpen = (id) =>
+    Boolean(onOpenTicket) && (!linkableIds || linkableIds.includes(id));
+
+  const openFrom = (notification, ticketId) => {
+    onMarkRead(notification.id);
+    onOpenTicket(ticketId);
+  };
+
   return (
     <>
       <PageHeader
@@ -24,7 +58,13 @@ export default function Notifications({ items, onMarkRead }) {
                     {!n.read && <span className="sr-only">Unread: </span>}
                     {n.title}
                   </p>
-                  <p className="text-xs text-muted">{n.body}</p>
+                  <p className="text-xs text-muted">
+                    <WithTicketLinks
+                      text={n.body}
+                      canOpen={canOpen}
+                      onOpen={(id) => openFrom(n, id)}
+                    />
+                  </p>
                   <p className="mt-1 text-[11px] text-muted/80">{n.time}</p>
                 </div>
                 {!n.read && (

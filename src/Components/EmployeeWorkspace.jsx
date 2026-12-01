@@ -24,21 +24,6 @@ export default function EmployeeWorkspace({ user, theme, onToggleTheme, onSignOu
   const [profile, setProfile] = useState(initialProfile);
   const [notice, setNotice] = useState("");
 
-  if (user?.role !== "Employee") {
-    return (
-      <div className="mx-auto max-w-md rounded-[var(--radius-card)] border border-line bg-surface p-6 text-ink shadow-[var(--shadow-card)]">
-        <p className="eyebrow mb-1">Access restricted</p>
-        <h2 className="mb-2 text-lg font-bold">Employee access only</h2>
-        <p className="mb-4 text-sm text-muted">
-          This workspace is available only for accounts with the Employee role.
-        </p>
-        <button type="button" onClick={onSignOut} className="btn btn-primary h-9">
-          Sign out
-        </button>
-      </div>
-    );
-  }
-
   const goTo = (next) => {
     setPage(next);
     if (next !== "My Requests") setNotice("");
@@ -156,6 +141,7 @@ export default function EmployeeWorkspace({ user, theme, onToggleTheme, onSignOu
       onSignOut={onSignOut}
       unreadCount={unreadCount}
       userName={profile.fullName}
+      avatarUrl={profile.avatarUrl}
       roleLabel="Employee"
     >
       {view}

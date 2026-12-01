@@ -1,10 +1,27 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+// Demo-only credentials. Real authentication has to happen on the server.
 const DEMO_ACCOUNTS = {
-  "employee@tickflow.demo": { role: "Employee", home: "My Requests" },
-  "support@tickflow.demo": { role: "TechSupport", home: "My Workspace" },
-  "manager@tickflow.demo": { role: "Manager", home: "Overview" },
-  "admin@tickflow.demo": { role: "SysAdmin", home: "Users" },
+  "employee@tickflow.demo": {
+    role: "Employee",
+    home: "My Requests",
+    passwords: ["TickFlow@2026", "123456"],
+  },
+  "support@tickflow.demo": {
+    role: "TechSupport",
+    home: "My Workspace",
+    passwords: ["Support@2026"],
+  },
+  "manager@tickflow.demo": {
+    role: "Manager",
+    home: "Overview",
+    passwords: ["TickFlow@2026", "123456"],
+  },
+  "admin@tickflow.demo": {
+    role: "SysAdmin",
+    home: "Users",
+    passwords: ["TickFlow@2026", "123456"],
+  },
 };
 
 export default function SignIn({
@@ -15,235 +32,195 @@ export default function SignIn({
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState(null); // { field: "email" | "password", message }
   const [infoMsg, setInfoMsg] = useState("");
 
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+
   const isDark = theme === "dark";
+
+  const fail = (field, message) => {
+    setError({ field, message });
+    (field === "email" ? emailRef : passwordRef).current?.focus();
+  };
+
+  const clearMessages = () => {
+    setError(null);
+    setInfoMsg("");
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setInfoMsg("");
 
     const trimmedEmail = email.trim().toLowerCase();
-    const account = DEMO_ACCOUNTS[trimmedEmail];
+    if (!trimmedEmail) return fail("email", "Enter your work email.");
+    if (!password.trim()) return fail("password", "Enter your password.");
 
-    if (!account) {
-      setErrorMsg("Account not found. Check the email address and try again.");
-      return;
+    const entry = DEMO_ACCOUNTS[trimmedEmail];
+    if (!entry || !entry.passwords.includes(password)) {
+      // One message for both cases, so it doesn't reveal which emails exist.
+      return fail("password", "Email or password is incorrect.");
     }
 
-    if (!password.trim()) {
-      setErrorMsg("Enter your password.");
-      return;
-    }
-
-    if (password !== "TickFlow@2026" && password !== "123456") {
-      setErrorMsg("Incorrect password for this demo account.");
-      return;
-    }
-
-    setErrorMsg("");
-    if (typeof onSuccessLogin === "function") {
-      onSuccessLogin({ email: trimmedEmail, ...account });
-    }
+    // Keep the passwords out of the session object.
+    const { passwords, ...account } = entry;
+    setError(null);
+    onSuccessLogin?.({ email: trimmedEmail, ...account });
   };
 
-  const handleForgotPassword = (e) => {
-    e.preventDefault();
-    setErrorMsg("");
+  const handleForgotPassword = () => {
+    setError(null);
     setInfoMsg("Please contact your system administrator to reset your password.");
   };
 
+  const describedBy = (field) =>
+    error?.field === field ? "loginError" : undefined;
+
   return (
-    <section
+    <main
       id="loginScreen"
-      className={`grid min-h-screen grid-cols-1 md:grid-cols-[1.05fr_0.95fr] ${
-        isDark ? "bg-slate-950 text-slate-100" : "bg-white text-slate-900"
-      }`}
+      className="grid min-h-dvh grid-cols-1 bg-surface text-ink md:grid-cols-[1.05fr_0.95fr]"
     >
-      {/* Left Brand Panel */}
-      <div
-        className="relative flex min-h-[260px] flex-col justify-between overflow-hidden p-8 text-white md:min-h-screen md:p-16"
-        style={{
-          background: "linear-gradient(155deg, #0B1933 0%, #0F2142 100%)",
-        }}
-      >
-        <div className="relative z-10 flex items-center gap-3 text-xl font-extrabold tracking-tight">
-          <span
-            className="flex h-9 w-9 items-center justify-center rounded-[11px] border border-white/15 text-sm font-extrabold text-white"
-            style={{ backgroundColor: "#1D4ED8" }}
-          >
+      {/* Brand panel */}
+      <div className="flex flex-col justify-between gap-10 bg-gradient-to-br from-[#102038] via-[#0d192b] to-[#091220] p-6 text-white sm:p-10 md:min-h-dvh md:p-16 dark:from-[#0c1728] dark:via-[#091220] dark:to-[#060c16]">
+        <div className="flex items-center gap-3 text-xl font-extrabold tracking-tight">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[11px] border border-white/25 bg-white/10 text-sm font-extrabold">
             T
           </span>
-          <span>TickFlow</span>
+          TickFlow
         </div>
 
-        <div className="relative z-10 my-8 max-w-[520px] md:my-0">
-          <h1 className="mb-4 text-3xl leading-[1.12] font-extrabold tracking-tight text-white sm:text-5xl">
+        <div className="max-w-[520px]">
+          <h1 className="mb-4 text-3xl leading-[1.12] font-extrabold tracking-tight sm:text-5xl">
             Support, organized.
             <br />
             Work, uninterrupted.
           </h1>
-          <p className="max-w-[460px] text-sm leading-relaxed text-[#94A3B8] sm:text-base">
-            A single place to submit requests, manage support tickets,
-            collaborate with your team and keep service performance on track.
+          <p className="hidden max-w-[460px] leading-relaxed text-slate-300 sm:block sm:text-base">
+            Submit requests, follow your tickets, work with your team and keep
+            service on target, all from one workspace.
           </p>
         </div>
 
-        <div className="relative z-10 hidden text-xs text-[#64748B] md:block">
+        <p className="hidden text-xs text-slate-400 md:block">
           © 2026 TickFlow. All rights reserved.
-        </div>
+        </p>
       </div>
 
-      {/* Right Form Panel */}
-      <div
-        className={`relative flex flex-col justify-center px-6 py-10 sm:px-10 ${
-          isDark ? "bg-[#182235]" : "bg-white"
-        }`}
-      >
-        {/* Top-right Theme Toggle */}
-        <div className="absolute top-5 right-5 z-10 flex items-center gap-2">
-          {typeof onToggleTheme === "function" && (
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label="Switch color theme"
-              className={`cursor-pointer rounded-[9px] border px-3 py-2 text-xs font-semibold transition ${
-                isDark
-                  ? "border-slate-600 bg-slate-800 text-slate-100 hover:border-blue-400"
-                  : "border-slate-300 bg-white text-slate-700 hover:border-blue-600 hover:text-blue-700"
-              }`}
-            >
-              {isDark ? "Light mode" : "Dark mode"}
-            </button>
-          )}
-        </div>
-
+      {/* Form panel */}
+      <div className="flex flex-col justify-center bg-surface px-6 py-8 sm:px-10 md:py-10">
         <div className="mx-auto w-full max-w-[420px]">
-          <button
-            type="button"
-            onClick={onBackToLanding}
-            className={`mb-6 inline-block cursor-pointer text-xs font-bold hover:underline ${
-              isDark ? "text-blue-400" : "text-blue-700"
-            }`}
-          >
-            ← Back to TickFlow
-          </button>
+          <div className="mb-8 flex items-center justify-between gap-3">
+            <button type="button" onClick={onBackToLanding} className="link text-xs">
+              ← Back to TickFlow
+            </button>
 
-          <div
-            className={`mb-2 text-[11px] font-bold tracking-wider uppercase ${
-              isDark ? "text-blue-400" : "text-blue-700"
-            }`}
-          >
-            WELCOME TO TICKFLOW
+            {typeof onToggleTheme === "function" && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                className="btn btn-secondary h-9 px-3 text-xs"
+              >
+                {isDark ? "Light mode" : "Dark mode"}
+              </button>
+            )}
           </div>
 
+          <p className="eyebrow mb-2">Welcome back</p>
           <h2 className="mb-1 text-2xl font-bold tracking-tight sm:text-[27px]">
             Sign in to your account
           </h2>
-          <p
-            className={`mb-7 text-sm ${
-              isDark ? "text-slate-400" : "text-slate-500"
-            }`}
-          >
+          <p className="mb-7 text-sm text-muted">
             Enter your work email and password to continue.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label
-                htmlFor="loginEmail"
-                className={`mb-1.5 block text-xs font-bold ${
-                  isDark ? "text-slate-200" : "text-slate-700"
-                }`}
-              >
+              <label htmlFor="loginEmail" className="mb-1.5 block text-xs font-bold">
                 Work email
               </label>
               <input
+                ref={emailRef}
                 id="loginEmail"
                 type="email"
                 autoComplete="username"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearMessages();
+                }}
                 placeholder="name@company.com"
-                className={`h-[46px] w-full rounded-[8px] border px-3.5 text-sm outline-none transition ${
-                  isDark
-                    ? "border-slate-600 bg-[#202c40] text-slate-100 placeholder:text-slate-400 focus:border-blue-400"
-                    : "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:border-blue-600"
-                }`}
+                aria-invalid={error?.field === "email"}
+                aria-describedby={describedBy("email")}
+                className="field"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="loginPassword"
-                className={`mb-1.5 block text-xs font-bold ${
-                  isDark ? "text-slate-200" : "text-slate-700"
-                }`}
-              >
+              <label htmlFor="loginPassword" className="mb-1.5 block text-xs font-bold">
                 Password
               </label>
-              <input
-                id="loginPassword"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className={`h-[46px] w-full rounded-[8px] border px-3.5 text-sm outline-none transition ${
-                  isDark
-                    ? "border-slate-600 bg-[#202c40] text-slate-100 placeholder:text-slate-400 focus:border-blue-400"
-                    : "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:border-blue-600"
-                }`}
-              />
+              <div className="relative">
+                <input
+                  ref={passwordRef}
+                  id="loginPassword"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearMessages();
+                  }}
+                  placeholder="Enter your password"
+                  aria-invalid={error?.field === "password"}
+                  aria-describedby={describedBy("password")}
+                  className="field pr-16"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="link absolute inset-y-0 right-0 px-3.5 text-xs"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
             </div>
 
             <div className="text-right">
-              <a
-                href="#forgot-password"
-                onClick={handleForgotPassword}
-                className={`text-xs font-semibold hover:underline ${
-                  isDark ? "text-blue-400" : "text-blue-700"
-                }`}
-              >
+              <button type="button" onClick={handleForgotPassword} className="link text-xs">
                 Forgot password?
-              </a>
+              </button>
             </div>
 
-            {errorMsg && (
-              <p role="alert" className="text-xs font-semibold text-rose-500">
-                {errorMsg}
+            {error && (
+              <p id="loginError" role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                {error.message}
               </p>
             )}
 
             {infoMsg && (
-              <p
-                className={`text-xs font-semibold ${
-                  isDark ? "text-blue-300" : "text-blue-700"
-                }`}
-              >
+              <p role="status" className="text-xs font-semibold text-brand-ink">
                 {infoMsg}
               </p>
             )}
 
-            <button
-              type="submit"
-              className="mt-2 h-[46px] w-full cursor-pointer rounded-[8px] bg-blue-600 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
-            >
+            <button type="submit" className="btn btn-primary mt-2 h-[46px] w-full text-sm">
               Sign in
             </button>
           </form>
         </div>
 
-        <div
-          className={`mt-8 text-center text-xs md:hidden ${
-            isDark ? "text-slate-400" : "text-slate-500"
-          }`}
-        >
+        <p className="mt-10 text-center text-xs text-muted md:hidden">
           © 2026 TickFlow. All rights reserved.
-        </div>
+        </p>
       </div>
-    </section>
+    </main>
   );
 }
 
